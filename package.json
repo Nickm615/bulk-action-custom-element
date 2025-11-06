@@ -1,0 +1,24 @@
+{
+  "name": "kontent-custom-app-bulk-actions",
+  "version": "1.0.0",
+  "description": "Kontent.ai custom app for bulk publishing items",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kontent-ai/custom-app-sdk": "link:../../../../Library/pnpm/global/5/node_modules/@kontent-ai/custom-app-sdk",
+    "@kontent-ai/management-sdk": "^7.11.0",
+    "solid-js": "^1.9.3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "^1.1.0",
+    "typescript": "^5.7.2",
+    "typescript-plugin-css-modules": "^5.1.0",
+    "vite": "^6.0.1",
+    "vite-plugin-solid": "^2.10.2"
+  }
+}
