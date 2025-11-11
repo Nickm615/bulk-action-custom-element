@@ -7,6 +7,7 @@ import {
   publishItems,
   fetchProjectUsers,
   assignContributorsToItems,
+  fetchWorkflowConfig,
 } from '../services/managementApi';
 import type {
   ItemInfo,
@@ -16,7 +17,10 @@ import type {
   UserInfo,
   AssignContributorsProgress,
   AssignContributorsResult,
+  ItemValidation,
+  WorkflowConfig,
 } from '../utils/types';
+import { validateItems, getInvalidItemsCount, areAllItemsValid } from '../utils/validation';
 import { ActionSelector } from './ActionSelector';
 import { ActionButton } from './ActionButton';
 import { ItemList } from './ItemList';
@@ -42,6 +46,8 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
   const [popupWidth, setPopupWidth] = createSignal(60);
   const [popupHeight, setPopupHeight] = createSignal(70);
   const [isPopupSizeExpanded, setIsPopupSizeExpanded] = createSignal(false);
+  const [validations, setValidations] = createSignal<ReadonlyMap<string, ItemValidation>>(new Map());
+  const [workflowConfig, setWorkflowConfig] = createSignal<WorkflowConfig | null>(null);
 
   const apiKey = import.meta.env.VITE_KONTENT_MANAGEMENT_API_KEY;
   const subscriptionId = import.meta.env.VITE_KONTENT_SUBSCRIPTION_ID;
@@ -65,6 +71,17 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
     }
   });
 
+  // Fetch workflow configuration at mount
+  createEffect(() => {
+    if (apiKey) {
+      fetchWorkflowConfig(props.context.environmentId, apiKey)
+        .then(setWorkflowConfig)
+        .catch((error) => {
+          console.error('Failed to fetch workflow config:', error);
+        });
+    }
+  });
+
   // Load item details whenever the context changes
   createEffect(() => {
     const selectedIds = calculateSelectedItemIds(props.context);
@@ -83,6 +100,21 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
         setItems([]);
       })
       .finally(() => setLoading(false));
+  });
+
+  // Validate items whenever items, selected action, or workflow config changes
+  createEffect(() => {
+    const currentItems = items();
+    const action = selectedAction();
+    const config = workflowConfig();
+
+    if (currentItems.length === 0 || !config) {
+      setValidations(new Map());
+      return;
+    }
+
+    const newValidations = validateItems(currentItems, action, config);
+    setValidations(newValidations);
   });
 
 
@@ -179,6 +211,9 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
     }
   };
 
+  const invalidItemsCount = () => getInvalidItemsCount(validations());
+  const allItemsValid = () => areAllItemsValid(validations());
+
   const currentProgress = () => {
     if (selectedAction() === 'publish') {
       return publishProgress();
@@ -234,15 +269,16 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
 
             <ActionButton
               onClick={handleActionButtonClick}
-              disabled={loading() || processing() || (selectedAction() === 'assignContributors' && loadingUsers())}
+              disabled={loading() || processing() || !allItemsValid() || (selectedAction() === 'assignContributors' && loadingUsers())}
               text={getActionButtonText()}
+              invalidItemsCount={invalidItemsCount()}
             />
 
             <Show when={currentProgress()}>
               {(progressData) => <ProgressBar progress={progressData()} />}
             </Show>
 
-            <ItemList items={items()} usersMap={usersMap()} loading={loading()} />
+            <ItemList items={items()} usersMap={usersMap()} loading={loading()} validations={validations()} />
           </Show>
 
           <Show when={showContributorModal()}>

@@ -1,5 +1,5 @@
 import { ManagementClient } from '@kontent-ai/management-sdk';
-import type { ItemInfo, PublishResult, UserInfo, AssignContributorsResult } from '../utils/types';
+import type { ItemInfo, PublishResult, UserInfo, AssignContributorsResult, WorkflowConfig } from '../utils/types';
 
 /**
  * Creates a Management API client instance.
@@ -34,6 +34,46 @@ const createSubscriptionClient = (
 };
 
 /**
+ * Fetches workflow configuration to get the IDs of special workflow steps.
+ * Retrieves the default workflow and extracts published, archived, and scheduled step IDs.
+ *
+ * @param environmentId - The environment ID
+ * @param apiKey - The Management API key
+ * @returns Promise with workflow configuration containing step IDs
+ */
+export const fetchWorkflowConfig = async (
+  environmentId: string,
+  apiKey: string
+): Promise<WorkflowConfig> => {
+  const client = createClient(environmentId, apiKey);
+
+  try {
+    const response = await client.listWorkflows().toPromise();
+
+    // Get the first workflow (which is typically the default/main workflow)
+    const defaultWorkflow = response.data[0];
+
+    if (!defaultWorkflow) {
+      throw new Error('No workflows found');
+    }
+
+    // Extract special step IDs
+    const publishedStepId = defaultWorkflow.publishedStep.id ?? '';
+    const archivedStepId = defaultWorkflow.archivedStep.id ?? '';
+    const scheduledStepId = defaultWorkflow.scheduledStep.id ?? '';
+
+    return {
+      publishedStepId,
+      archivedStepId,
+      scheduledStepId,
+    };
+  } catch (error) {
+    console.error('Failed to fetch workflow configuration:', error);
+    throw new Error('Failed to fetch workflow configuration');
+  }
+};
+
+/**
  * Fetches item details for the given item IDs, including contributor information.
  *
  * @param environmentId - The environment ID
@@ -52,7 +92,7 @@ export const fetchItemDetails = async (
 
   const itemDetailsPromises = itemIds.map(async (id) => {
     try {
-      // Fetch both item and language variant to get contributors
+      // Fetch both item and language variant to get contributors and workflow step
       const [itemResponse, variantResponse] = await Promise.all([
         client.viewContentItem().byItemId(id).toPromise(),
         client.viewLanguageVariant().byItemId(id).byLanguageId(languageId).toPromise(),
@@ -62,6 +102,7 @@ export const fetchItemDetails = async (
         id,
         name: itemResponse.data.name,
         contributorIds: variantResponse.data.contributors?.map((c) => c.id) ?? [],
+        workflowStepId: variantResponse.data.workflow.stepIdentifier?.id ?? '',
       };
     } catch (error) {
       console.error(`Failed to fetch item ${id}:`, error);
@@ -69,6 +110,7 @@ export const fetchItemDetails = async (
         id,
         name: `Unknown (${id})`,
         contributorIds: [],
+        workflowStepId: '',
       };
     }
   });

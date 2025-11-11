@@ -4,6 +4,19 @@ export type ItemInfo = {
   readonly id: string;
   readonly name: string;
   readonly contributorIds: ReadonlyArray<string>;
+  readonly workflowStepId: string;
+};
+
+export type WorkflowConfig = {
+  readonly publishedStepId: string;
+  readonly archivedStepId: string;
+  readonly scheduledStepId: string;
+};
+
+export type ItemValidation = {
+  readonly itemId: string;
+  readonly isValid: boolean;
+  readonly errorMessage?: string;
 };
 
 export type PublishResult = {
