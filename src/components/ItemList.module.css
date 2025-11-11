@@ -21,8 +21,8 @@
 
 .item {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  gap: 8px;
   padding: 12px 16px;
   border-bottom: 1px solid #e0e0e0;
 }
@@ -35,6 +35,13 @@
   background-color: #f5f5f5;
 }
 
+.itemInfo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
 .itemName {
   font-weight: 500;
   color: #333;
@@ -45,4 +52,35 @@
   font-size: 12px;
   color: #999;
   font-family: monospace;
+}
+
+.contributors {
+  display: flex;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.contributorsLabel {
+  color: #666;
+  font-weight: 500;
+}
+
+.contributorsList {
+  color: #555;
+}
+
+.loadingContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  background-color: #f9f9f9;
+}
+
+.loadingText {
+  color: #666;
+  font-size: 14px;
+  margin: 0;
 }

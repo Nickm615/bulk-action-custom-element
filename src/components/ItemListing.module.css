@@ -2,6 +2,13 @@
   max-width: 1000px;
   margin: 0 auto;
   padding: 20px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.contentWrapper {
+  flex: 1;
 }
 
 .title {
@@ -44,4 +51,95 @@
   color: #666;
   font-size: 16px;
   padding: 40px 0;
+}
+
+.popupSizeControls {
+  padding: 12px 16px;
+  border-top: 1px solid #e0e0e0;
+  background-color: #f9f9f9;
+}
+
+.popupSizeHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.popupSizeHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  flex: 1;
+}
+
+.popupSizeTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
+}
+
+.toggleIcon {
+  font-size: 10px;
+  color: #666;
+  transition: transform 0.2s;
+}
+
+.toggleIcon.expanded {
+  transform: rotate(90deg);
+}
+
+.popupSizeInputs {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.inputGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inputLabel {
+  font-size: 14px;
+  color: #666;
+  min-width: 50px;
+}
+
+.sizeInput {
+  width: 80px;
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.sizeInput:focus {
+  outline: none;
+  border-color: #4a90e2;
+}
+
+.setSizeButton {
+  padding: 6px 12px;
+  background-color: #4a90e2;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.setSizeButton:hover {
+  background-color: #357abd;
+}
+
+.setSizeButton:active {
+  background-color: #2868a8;
 }
