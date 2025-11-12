@@ -4,7 +4,6 @@ import { setPopupSize, type PopupSizeDimension } from '@kontent-ai/custom-app-sd
 import { calculateSelectedItemIds } from '../utils/itemSelection';
 import {
   fetchItemDetails,
-  publishItems,
   fetchProjectUsers,
   assignContributorsToItems,
   fetchWorkflowConfig,
@@ -13,8 +12,6 @@ import {
 } from '../services/managementApi';
 import type {
   ItemInfo,
-  PublishProgress,
-  PublishResult,
   ActionType,
   UserInfo,
   AssignContributorsProgress,
@@ -42,9 +39,8 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
   const [items, setItems] = createSignal<ReadonlyArray<ItemInfo>>([]);
   const [loading, setLoading] = createSignal(true);
   const [processing, setProcessing] = createSignal(false);
-  const [publishProgress, setPublishProgress] = createSignal<PublishProgress | null>(null);
   const [contributorProgress, setContributorProgress] = createSignal<AssignContributorsProgress | null>(null);
-  const [selectedAction, setSelectedAction] = createSignal<ActionType>('publish');
+  const [selectedAction, setSelectedAction] = createSignal<ActionType>('assignContributors');
   const [users, setUsers] = createSignal<ReadonlyArray<UserInfo>>([]);
   const [usersMap, setUsersMap] = createSignal<ReadonlyMap<string, UserInfo>>(new Map());
   const [showContributorModal, setShowContributorModal] = createSignal(false);
@@ -141,40 +137,6 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
   });
 
 
-  const handlePublish = async () => {
-    const currentItems = items();
-    if (currentItems.length === 0 || processing()) {
-      return;
-    }
-
-    setProcessing(true);
-    setPublishProgress({
-      current: 0,
-      total: currentItems.length,
-      results: [],
-    });
-
-    try {
-      await publishItems(
-        props.context.environmentId,
-        apiKey,
-        props.context.languageId,
-        currentItems,
-        (current: number, total: number, result: PublishResult) => {
-          setPublishProgress((prev) => ({
-            current,
-            total,
-            results: prev ? [...prev.results, result] : [result],
-          }));
-        }
-      );
-    } catch (error) {
-      console.error('Publishing failed:', error);
-    } finally {
-      setProcessing(false);
-    }
-  };
-
   const handleAssignContributors = async (contributorIds: ReadonlyArray<string>) => {
     const currentItems = items();
     if (currentItems.length === 0 || processing()) {
@@ -249,9 +211,7 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
   };
 
   const handleActionButtonClick = () => {
-    if (selectedAction() === 'publish') {
-      handlePublish();
-    } else if (selectedAction() === 'assignContributors') {
+    if (selectedAction() === 'assignContributors') {
       setShowContributorModal(true);
     } else if (selectedAction() === 'clone') {
       setShowCloneModal(true);
@@ -266,9 +226,7 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
     const itemCount = items().length;
     const itemText = itemCount === 1 ? 'Item' : 'Items';
 
-    if (selectedAction() === 'publish') {
-      return `Publish ${itemCount} ${itemText}`;
-    } else if (selectedAction() === 'assignContributors') {
+    if (selectedAction() === 'assignContributors') {
       return `Assign Contributors to ${itemCount} ${itemText}`;
     } else {
       return `Clone ${itemCount} ${itemText}`;
@@ -291,9 +249,7 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
   };
 
   const currentProgress = () => {
-    if (selectedAction() === 'publish') {
-      return publishProgress();
-    } else if (selectedAction() === 'assignContributors') {
+    if (selectedAction() === 'assignContributors') {
       return contributorProgress();
     } else {
       return cloneProgress();

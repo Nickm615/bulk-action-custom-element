@@ -21,7 +21,6 @@ export const ActionSelector: Component<ActionSelectorProps> = (props) => {
         onChange={(e) => props.onChange(e.currentTarget.value as ActionType)}
         disabled={props.disabled}
       >
-        <option value="publish">Publish Items</option>
         <option value="assignContributors">Assign Contributors</option>
         <option value="clone">Clone Items</option>
       </select>

@@ -1,9 +1,9 @@
 import { type Component, Show } from 'solid-js';
-import type { PublishProgress } from '../utils/types';
+import type { ActionProgress } from '../utils/types';
 import styles from './ProgressBar.module.css';
 
 type ProgressBarProps = {
-  readonly progress: PublishProgress;
+  readonly progress: ActionProgress;
 };
 
 export const ProgressBar: Component<ProgressBarProps> = (props) => {

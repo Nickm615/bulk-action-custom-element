@@ -1,12 +1,13 @@
 # Kontent.ai Bulk Actions Custom App
 
-A custom app for Kontent.ai that enables bulk publishing of content items from the item listing page.
+A custom app for Kontent.ai that enables bulk operations on content items from the item listing page.
 
 ## Features
 
 - Select multiple items in the Content Inventory
 - View list of selected items with their names
-- Bulk publish all selected items
+- **Assign Contributors**: Bulk assign contributors to multiple items
+- **Clone Items**: Clone items to different collections
 - Real-time progress tracking
 - Error handling with detailed error messages
 - Continue processing on error (collect all failures)
@@ -50,11 +51,14 @@ A custom app for Kontent.ai that enables bulk publishing of content items from t
 
 1. Install the custom app in your Kontent.ai project
 2. Navigate to the Content Inventory (Item Listing page)
-3. Select the items you want to publish
+3. Select the items you want to perform bulk actions on
 4. The app will display the selected items
-5. Click "Publish X Items" to start the bulk publish operation
-6. Monitor the progress bar to see the publishing status
-7. Review any errors that occurred during publishing
+5. Choose an action from the dropdown:
+   - **Assign Contributors**: Select contributors to assign to all selected items
+   - **Clone Items**: Clone items to a target collection (with optional full variant copying)
+6. Click the action button to start the bulk operation
+7. Monitor the progress bar to see the operation status
+8. Review any errors that occurred during processing
 
 ## Functional Programming
 

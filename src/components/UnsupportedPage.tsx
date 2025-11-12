@@ -18,7 +18,7 @@ export const UnsupportedPage: Component<UnsupportedPageProps> = (props) => {
           Current page: <code class={styles.pageCode}>{props.context.currentPage}</code>
         </p>
         <p class={styles.instruction}>
-          Please navigate to the Content Inventory to use the bulk publish functionality.
+          Please navigate to the Content Inventory to use the bulk actions functionality.
         </p>
       </div>
     </div>

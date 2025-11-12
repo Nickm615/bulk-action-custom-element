@@ -20,20 +20,20 @@ export type ItemValidation = {
   readonly errorMessage?: string;
 };
 
-export type PublishResult = {
+export type ActionType = 'assignContributors' | 'clone';
+
+export type ActionResult = {
   readonly itemId: string;
   readonly itemName: string;
   readonly success: boolean;
   readonly error?: string;
 };
 
-export type PublishProgress = {
+export type ActionProgress = {
   readonly current: number;
   readonly total: number;
-  readonly results: ReadonlyArray<PublishResult>;
+  readonly results: ReadonlyArray<ActionResult>;
 };
-
-export type ActionType = 'publish' | 'assignContributors' | 'clone';
 
 export type UserInfo = {
   readonly id: string;

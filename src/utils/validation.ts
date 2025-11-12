@@ -36,33 +36,6 @@ const assignContributorsRules: ReadonlyArray<ValidationRule> = [
 ];
 
 /**
- * Validation rules for the 'publish' action
- * Archived or published items cannot be published
- */
-const publishRules: ReadonlyArray<ValidationRule> = [
-  (item: ItemInfo, workflowConfig: WorkflowConfig) => {
-    const isPublished = item.workflowStepId === workflowConfig.publishedStepId;
-    const isArchived = item.workflowStepId === workflowConfig.archivedStepId;
-
-    if (isPublished) {
-      return {
-        isValid: false,
-        errorMessage: 'Item is already published',
-      };
-    }
-
-    if (isArchived) {
-      return {
-        isValid: false,
-        errorMessage: 'Cannot publish archived items',
-      };
-    }
-
-    return { isValid: true };
-  },
-];
-
-/**
  * Validation rules for the 'clone' action
  * Clone action has no restrictions - all items can be cloned
  */
@@ -74,7 +47,6 @@ const cloneRules: ReadonlyArray<ValidationRule> = [];
  */
 const actionValidationRules: Record<ActionType, ReadonlyArray<ValidationRule>> = {
   assignContributors: assignContributorsRules,
-  publish: publishRules,
   clone: cloneRules,
 };
 
