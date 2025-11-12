@@ -4,10 +4,12 @@ import styles from './ProgressBar.module.css';
 
 type ProgressBarProps = {
   readonly progress: ActionProgress;
+  readonly onDismiss?: () => void;
 };
 
 export const ProgressBar: Component<ProgressBarProps> = (props) => {
   const percentage = () => (props.progress.current / props.progress.total) * 100;
+  const isComplete = () => props.progress.current === props.progress.total;
 
   const successCount = () => props.progress.results.filter(r => r.success).length;
   const failureCount = () => props.progress.results.filter(r => !r.success).length;
@@ -15,12 +17,19 @@ export const ProgressBar: Component<ProgressBarProps> = (props) => {
 
   return (
     <div class={styles.container}>
+      <Show when={isComplete() && props.onDismiss}>
+        <button
+          class={styles.dismissButton}
+          onClick={props.onDismiss}
+          aria-label="Dismiss progress bar"
+          title="Dismiss"
+        >
+          ✕
+        </button>
+      </Show>
       <div class={styles.stats}>
         <span class={styles.progress}>
           Progress: {props.progress.current} / {props.progress.total}
-        </span>
-        <span class={styles.percentage}>
-          {percentage().toFixed(0)}%
         </span>
       </div>
 
@@ -29,6 +38,9 @@ export const ProgressBar: Component<ProgressBarProps> = (props) => {
           class={styles.bar}
           style={{ width: `${percentage()}%` }}
         />
+        <span class={styles.percentage}>
+          {percentage().toFixed(0)}%
+        </span>
       </div>
 
       <Show when={props.progress.current > 0}>

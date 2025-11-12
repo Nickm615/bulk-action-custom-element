@@ -256,6 +256,14 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
     }
   };
 
+  const handleDismissProgress = () => {
+    if (selectedAction() === 'assignContributors') {
+      setContributorProgress(null);
+    } else {
+      setCloneProgress(null);
+    }
+  };
+
   const handleSetPopupSize = async () => {
     const width: PopupSizeDimension = { unit: '%', value: popupWidth() };
     const height: PopupSizeDimension = { unit: '%', value: popupHeight() };
@@ -322,7 +330,7 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
             </Show>
 
             <Show when={currentProgress()}>
-              {(progressData) => <ProgressBar progress={progressData()} />}
+              {(progressData) => <ProgressBar progress={progressData()} onDismiss={handleDismissProgress} />}
             </Show>
 
             <ItemList items={items()} usersMap={usersMap()} loading={loading()} validations={validations()} />
