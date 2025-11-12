@@ -1,0 +1,204 @@
+.backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal {
+  background-color: white;
+  border-radius: 8px;
+  padding: 24px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.title {
+  margin: 0 0 20px 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: #333;
+}
+
+.optionGroup {
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  background-color: #f9f9f9;
+}
+
+.toggleLabel {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 500;
+  color: #333;
+}
+
+.toggleLabel span {
+  user-select: none;
+}
+
+.checkbox {
+  width: 18px;
+  height: 18px;
+  margin-right: 12px;
+  cursor: pointer;
+}
+
+.helpText {
+  margin: 8px 0 0 30px;
+  font-size: 14px;
+  color: #666;
+}
+
+.collectionList {
+  flex: 1;
+  overflow-y: auto;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  padding: 12px;
+  margin-bottom: 20px;
+}
+
+.collectionItem {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  border: 2px solid transparent;
+}
+
+.collectionItem:hover {
+  background-color: #f5f5f5;
+}
+
+.collectionItem.selected {
+  background-color: #e6f2ff;
+  border-color: #0066cc;
+}
+
+.collectionItem.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background-color: #f5f5f5;
+}
+
+.collectionItem.disabled:hover {
+  background-color: #f5f5f5;
+}
+
+.radio {
+  width: 18px;
+  height: 18px;
+  margin-right: 12px;
+  cursor: pointer;
+}
+
+.collectionInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.collectionName {
+  font-size: 16px;
+  font-weight: 500;
+  color: #333;
+}
+
+.collectionCodename {
+  font-size: 14px;
+  color: #666;
+  font-family: 'Monaco', 'Courier New', monospace;
+}
+
+.disabledReason {
+  font-size: 12px;
+  color: #999;
+  font-style: italic;
+}
+
+.noCollectionsWarning {
+  padding: 20px;
+  border: 2px solid #ff9800;
+  border-radius: 4px;
+  background-color: #fff3e0;
+  margin-bottom: 20px;
+}
+
+.warningText {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #e65100;
+}
+
+.warningSubtext {
+  margin: 0;
+  font-size: 14px;
+  color: #f57c00;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.cancelButton,
+.confirmButton {
+  padding: 10px 20px;
+  font-size: 16px;
+  font-weight: 600;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cancelButton {
+  color: #333;
+  background-color: #e0e0e0;
+}
+
+.cancelButton:hover {
+  background-color: #d0d0d0;
+}
+
+.cancelButton:active {
+  background-color: #c0c0c0;
+}
+
+.confirmButton {
+  color: white;
+  background-color: #0066cc;
+}
+
+.confirmButton:hover:not(:disabled) {
+  background-color: #0055aa;
+}
+
+.confirmButton:active:not(:disabled) {
+  background-color: #004488;
+}
+
+.confirmButton:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+  opacity: 0.6;
+}

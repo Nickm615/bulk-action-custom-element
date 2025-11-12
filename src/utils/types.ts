@@ -5,6 +5,7 @@ export type ItemInfo = {
   readonly name: string;
   readonly contributorIds: ReadonlyArray<string>;
   readonly workflowStepId: string;
+  readonly collectionId: string;
 };
 
 export type WorkflowConfig = {
@@ -32,7 +33,7 @@ export type PublishProgress = {
   readonly results: ReadonlyArray<PublishResult>;
 };
 
-export type ActionType = 'publish' | 'assignContributors';
+export type ActionType = 'publish' | 'assignContributors' | 'clone';
 
 export type UserInfo = {
   readonly id: string;
@@ -52,6 +53,25 @@ export type AssignContributorsProgress = {
   readonly current: number;
   readonly total: number;
   readonly results: ReadonlyArray<AssignContributorsResult>;
+};
+
+export type CollectionInfo = {
+  readonly id: string;
+  readonly name: string;
+  readonly codename: string;
+};
+
+export type CloneResult = {
+  readonly itemId: string;
+  readonly itemName: string;
+  readonly success: boolean;
+  readonly error?: string;
+};
+
+export type CloneProgress = {
+  readonly current: number;
+  readonly total: number;
+  readonly results: ReadonlyArray<CloneResult>;
 };
 
 /**

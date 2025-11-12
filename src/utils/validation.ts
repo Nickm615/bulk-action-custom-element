@@ -63,12 +63,19 @@ const publishRules: ReadonlyArray<ValidationRule> = [
 ];
 
 /**
+ * Validation rules for the 'clone' action
+ * Clone action has no restrictions - all items can be cloned
+ */
+const cloneRules: ReadonlyArray<ValidationRule> = [];
+
+/**
  * Configurable validation rules per action type
  * Add new actions here with their validation rules
  */
 const actionValidationRules: Record<ActionType, ReadonlyArray<ValidationRule>> = {
   assignContributors: assignContributorsRules,
   publish: publishRules,
+  clone: cloneRules,
 };
 
 /**

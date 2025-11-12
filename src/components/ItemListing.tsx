@@ -8,6 +8,8 @@ import {
   fetchProjectUsers,
   assignContributorsToItems,
   fetchWorkflowConfig,
+  fetchCollections,
+  cloneItemsToCollection,
 } from '../services/managementApi';
 import type {
   ItemInfo,
@@ -19,6 +21,9 @@ import type {
   AssignContributorsResult,
   ItemValidation,
   WorkflowConfig,
+  CollectionInfo,
+  CloneProgress,
+  CloneResult,
 } from '../utils/types';
 import { validateItems, getInvalidItemsCount, areAllItemsValid } from '../utils/validation';
 import { ActionSelector } from './ActionSelector';
@@ -26,6 +31,7 @@ import { ActionButton } from './ActionButton';
 import { ItemList } from './ItemList';
 import { ProgressBar } from './ProgressBar';
 import { ContributorModal } from './ContributorModal';
+import { CloneModal } from './CloneModal';
 import styles from './ItemListing.module.css';
 
 type ItemListingProps = {
@@ -43,6 +49,10 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
   const [usersMap, setUsersMap] = createSignal<ReadonlyMap<string, UserInfo>>(new Map());
   const [showContributorModal, setShowContributorModal] = createSignal(false);
   const [loadingUsers, setLoadingUsers] = createSignal(false);
+  const [collections, setCollections] = createSignal<ReadonlyArray<CollectionInfo>>([]);
+  const [showCloneModal, setShowCloneModal] = createSignal(false);
+  const [loadingCollections, setLoadingCollections] = createSignal(false);
+  const [cloneProgress, setCloneProgress] = createSignal<CloneProgress | null>(null);
   const [popupWidth, setPopupWidth] = createSignal(60);
   const [popupHeight, setPopupHeight] = createSignal(70);
   const [isPopupSizeExpanded, setIsPopupSizeExpanded] = createSignal(false);
@@ -68,6 +78,19 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
           console.error('Failed to fetch users:', error);
         })
         .finally(() => setLoadingUsers(false));
+    }
+  });
+
+  // Fetch all collections at mount and cache them
+  createEffect(() => {
+    if (apiKey) {
+      setLoadingCollections(true);
+      fetchCollections(props.context.environmentId, apiKey)
+        .then(setCollections)
+        .catch((error) => {
+          console.error('Failed to fetch collections:', error);
+        })
+        .finally(() => setLoadingCollections(false));
     }
   });
 
@@ -188,11 +211,50 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
     }
   };
 
+  const handleClone = async (targetCollectionId: string, copyAllVariants: boolean) => {
+    const currentItems = items();
+    if (currentItems.length === 0 || processing()) {
+      return;
+    }
+
+    setShowCloneModal(false);
+    setProcessing(true);
+    setCloneProgress({
+      current: 0,
+      total: currentItems.length,
+      results: [],
+    });
+
+    try {
+      await cloneItemsToCollection(
+        props.context.environmentId,
+        apiKey,
+        props.context.languageId,
+        currentItems,
+        targetCollectionId,
+        copyAllVariants,
+        (current: number, total: number, result: CloneResult) => {
+          setCloneProgress((prev) => ({
+            current,
+            total,
+            results: prev ? [...prev.results, result] : [result],
+          }));
+        }
+      );
+    } catch (error) {
+      console.error('Cloning items failed:', error);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
   const handleActionButtonClick = () => {
     if (selectedAction() === 'publish') {
       handlePublish();
     } else if (selectedAction() === 'assignContributors') {
       setShowContributorModal(true);
+    } else if (selectedAction() === 'clone') {
+      setShowCloneModal(true);
     }
   };
 
@@ -206,19 +268,35 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
 
     if (selectedAction() === 'publish') {
       return `Publish ${itemCount} ${itemText}`;
-    } else {
+    } else if (selectedAction() === 'assignContributors') {
       return `Assign Contributors to ${itemCount} ${itemText}`;
+    } else {
+      return `Clone ${itemCount} ${itemText}`;
     }
   };
 
   const invalidItemsCount = () => getInvalidItemsCount(validations());
   const allItemsValid = () => areAllItemsValid(validations());
 
+  const disabledCollectionIds = () => {
+    const currentItems = items();
+    const uniqueCollectionIds = [...new Set(currentItems.map((item) => item.collectionId))];
+    return uniqueCollectionIds;
+  };
+
+  const hasAvailableCollections = () => {
+    const allCollections = collections();
+    const disabled = disabledCollectionIds();
+    return allCollections.some((c) => !disabled.includes(c.id));
+  };
+
   const currentProgress = () => {
     if (selectedAction() === 'publish') {
       return publishProgress();
-    } else {
+    } else if (selectedAction() === 'assignContributors') {
       return contributorProgress();
+    } else {
+      return cloneProgress();
     }
   };
 
@@ -269,10 +347,23 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
 
             <ActionButton
               onClick={handleActionButtonClick}
-              disabled={loading() || processing() || !allItemsValid() || (selectedAction() === 'assignContributors' && loadingUsers())}
+              disabled={
+                loading() ||
+                processing() ||
+                !allItemsValid() ||
+                (selectedAction() === 'assignContributors' && loadingUsers()) ||
+                (selectedAction() === 'clone' && (loadingCollections() || !hasAvailableCollections()))
+              }
               text={getActionButtonText()}
               invalidItemsCount={invalidItemsCount()}
             />
+
+            <Show when={selectedAction() === 'clone' && !loadingCollections() && !hasAvailableCollections()}>
+              <div class={styles.error}>
+                <p>All collections already contain at least one of the selected items.</p>
+                <p>Items cannot be cloned to collections they already belong to.</p>
+              </div>
+            </Show>
 
             <Show when={currentProgress()}>
               {(progressData) => <ProgressBar progress={progressData()} />}
@@ -286,6 +377,15 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
               users={users()}
               onConfirm={handleAssignContributors}
               onCancel={() => setShowContributorModal(false)}
+            />
+          </Show>
+
+          <Show when={showCloneModal()}>
+            <CloneModal
+              collections={collections()}
+              disabledCollectionIds={disabledCollectionIds()}
+              onConfirm={handleClone}
+              onCancel={() => setShowCloneModal(false)}
             />
           </Show>
         </Show>

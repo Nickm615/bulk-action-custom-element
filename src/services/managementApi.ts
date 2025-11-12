@@ -1,5 +1,5 @@
 import { ManagementClient } from '@kontent-ai/management-sdk';
-import type { ItemInfo, PublishResult, UserInfo, AssignContributorsResult, WorkflowConfig } from '../utils/types';
+import type { ItemInfo, PublishResult, UserInfo, AssignContributorsResult, WorkflowConfig, CollectionInfo, CloneResult } from '../utils/types';
 
 /**
  * Creates a Management API client instance.
@@ -103,6 +103,7 @@ export const fetchItemDetails = async (
         name: itemResponse.data.name,
         contributorIds: variantResponse.data.contributors?.map((c) => c.id) ?? [],
         workflowStepId: variantResponse.data.workflow.stepIdentifier?.id ?? '',
+        collectionId: itemResponse.data.collection.id ?? '',
       };
     } catch (error) {
       console.error(`Failed to fetch item ${id}:`, error);
@@ -111,6 +112,7 @@ export const fetchItemDetails = async (
         name: `Unknown (${id})`,
         contributorIds: [],
         workflowStepId: '',
+        collectionId: '',
       };
     }
   });
@@ -304,6 +306,167 @@ export const assignContributorsToItems = async (
       item.name,
       languageId,
       contributorIds
+    );
+    results.push(result);
+    onProgress(index + 1, total, result);
+  }
+
+  return results;
+};
+
+/**
+ * Fetches all collections in the environment.
+ *
+ * @param environmentId - The environment ID
+ * @param apiKey - The Management API key
+ * @returns Promise with array of collection information
+ */
+export const fetchCollections = async (
+  environmentId: string,
+  apiKey: string
+): Promise<ReadonlyArray<CollectionInfo>> => {
+  const client = createClient(environmentId, apiKey);
+
+  try {
+    const response = await client.listCollections().toPromise();
+
+    return response.data.collections.map((collection) => ({
+      id: collection.id,
+      name: collection.name,
+      codename: collection.codename,
+    }));
+  } catch (error) {
+    console.error('Failed to fetch collections:', error);
+    throw new Error('Failed to fetch collections');
+  }
+};
+
+/**
+ * Clones a single content item to a target collection.
+ *
+ * @param client - Management API client
+ * @param itemId - The source item ID
+ * @param itemName - The item name (for result tracking)
+ * @param sourceLanguageId - The source language ID
+ * @param targetCollectionId - The target collection ID
+ * @param copyAllVariants - Whether to copy all language variants or just the current one
+ * @param languageIds - Array of all language IDs (needed when copyAllVariants is true)
+ * @returns Promise with clone result
+ */
+const cloneSingleItem = async (
+  client: ReturnType<typeof createClient>,
+  itemId: string,
+  itemName: string,
+  sourceLanguageId: string,
+  targetCollectionId: string,
+  copyAllVariants: boolean,
+  languageIds: ReadonlyArray<string>
+): Promise<CloneResult> => {
+  try {
+    // 1. Get the source item details
+    const sourceItem = await client.viewContentItem().byItemId(itemId).toPromise();
+
+    // 2. Create new item in target collection with a unique name
+    const newItemName = `${sourceItem.data.name} (Copy)`;
+    const newItem = await client
+      .addContentItem()
+      .withData({
+        name: newItemName,
+        type: { id: sourceItem.data.type.id },
+        collection: { id: targetCollectionId },
+      })
+      .toPromise();
+
+    // 3. Copy language variant(s)
+    const languagesToCopy = copyAllVariants ? languageIds : [sourceLanguageId];
+
+    for (const languageId of languagesToCopy) {
+      try {
+        // Get source variant
+        const sourceVariant = await client
+          .viewLanguageVariant()
+          .byItemId(itemId)
+          .byLanguageId(languageId)
+          .toPromise();
+
+        // Upsert variant to new item
+        await client
+          .upsertLanguageVariant()
+          .byItemId(newItem.data.id)
+          .byLanguageId(languageId)
+          .withData((builder) => ({
+            elements: sourceVariant.data.elements as any,
+          }))
+          .toPromise();
+      } catch (variantError) {
+        // If a variant doesn't exist for this language, skip it
+        console.warn(`Variant for language ${languageId} not found, skipping`);
+      }
+    }
+
+    return {
+      itemId,
+      itemName,
+      success: true,
+    };
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return {
+      itemId,
+      itemName,
+      success: false,
+      error: errorMessage,
+    };
+  }
+};
+
+/**
+ * Clones multiple items to a target collection with progress tracking.
+ *
+ * @param environmentId - The environment ID
+ * @param apiKey - The Management API key
+ * @param sourceLanguageId - The source language ID
+ * @param items - Array of items to clone
+ * @param targetCollectionId - The target collection ID
+ * @param copyAllVariants - Whether to copy all language variants or just the current one
+ * @param onProgress - Callback function called after each item is processed
+ * @returns Promise with array of clone results
+ */
+export const cloneItemsToCollection = async (
+  environmentId: string,
+  apiKey: string,
+  sourceLanguageId: string,
+  items: ReadonlyArray<ItemInfo>,
+  targetCollectionId: string,
+  copyAllVariants: boolean,
+  onProgress: (current: number, total: number, result: CloneResult) => void
+): Promise<ReadonlyArray<CloneResult>> => {
+  const client = createClient(environmentId, apiKey);
+
+  // Fetch all languages if we need to copy all variants
+  let languageIds: ReadonlyArray<string> = [sourceLanguageId];
+  if (copyAllVariants) {
+    try {
+      const languagesResponse = await client.listLanguages().toPromise();
+      languageIds = languagesResponse.data.items.map((lang) => lang.id);
+    } catch (error) {
+      console.error('Failed to fetch languages:', error);
+      // Fallback to just the source language
+    }
+  }
+
+  const results: CloneResult[] = [];
+  const total = items.length;
+
+  for (const [index, item] of items.entries()) {
+    const result = await cloneSingleItem(
+      client,
+      item.id,
+      item.name,
+      sourceLanguageId,
+      targetCollectionId,
+      copyAllVariants,
+      languageIds
     );
     results.push(result);
     onProgress(index + 1, total, result);
