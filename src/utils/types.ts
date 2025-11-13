@@ -6,6 +6,7 @@ export type ItemInfo = {
   readonly contributorIds: ReadonlyArray<string>;
   readonly workflowStepId: string;
   readonly collectionId: string;
+  readonly typeId: string;
 };
 
 export type WorkflowConfig = {
@@ -20,7 +21,7 @@ export type ItemValidation = {
   readonly errorMessage?: string;
 };
 
-export type ActionType = 'assignContributors' | 'clone';
+export type ActionType = 'assignContributors' | 'clone' | 'assignTaxonomy';
 
 export type ActionResult = {
   readonly itemId: string;
@@ -72,6 +73,47 @@ export type CloneProgress = {
   readonly current: number;
   readonly total: number;
   readonly results: ReadonlyArray<CloneResult>;
+};
+
+export type TaxonomyTerm = {
+  readonly id: string;
+  readonly name: string;
+  readonly codename: string;
+  readonly terms: ReadonlyArray<TaxonomyTerm>;
+};
+
+export type TaxonomyGroupInfo = {
+  readonly id: string;
+  readonly name: string;
+  readonly codename: string;
+  readonly terms: ReadonlyArray<TaxonomyTerm>;
+};
+
+export type TaxonomyElement = {
+  readonly id: string;
+  readonly name: string;
+  readonly codename: string;
+  readonly taxonomyGroupId: string;
+};
+
+export type ContentTypeInfo = {
+  readonly id: string;
+  readonly name: string;
+  readonly codename: string;
+  readonly taxonomyElements: ReadonlyArray<TaxonomyElement>;
+};
+
+export type AssignTaxonomyResult = {
+  readonly itemId: string;
+  readonly itemName: string;
+  readonly success: boolean;
+  readonly error?: string;
+};
+
+export type AssignTaxonomyProgress = {
+  readonly current: number;
+  readonly total: number;
+  readonly results: ReadonlyArray<AssignTaxonomyResult>;
 };
 
 /**

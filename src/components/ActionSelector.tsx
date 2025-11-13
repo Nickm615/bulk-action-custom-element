@@ -23,6 +23,7 @@ export const ActionSelector: Component<ActionSelectorProps> = (props) => {
       >
         <option value="assignContributors">Assign Contributors</option>
         <option value="clone">Clone Items</option>
+        <option value="assignTaxonomy">Assign Taxonomy</option>
       </select>
     </div>
   );

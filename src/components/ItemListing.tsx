@@ -9,6 +9,9 @@ import {
   fetchWorkflowConfig,
   fetchCollections,
   cloneItemsToCollection,
+  fetchContentType,
+  fetchTaxonomyGroup,
+  assignTaxonomyToItems,
 } from '../services/managementApi';
 import type {
   ItemInfo,
@@ -21,14 +24,20 @@ import type {
   CollectionInfo,
   CloneProgress,
   CloneResult,
+  ContentTypeInfo,
+  TaxonomyElement,
+  TaxonomyGroupInfo,
+  AssignTaxonomyProgress,
+  AssignTaxonomyResult,
 } from '../utils/types';
-import { validateItems, getInvalidItemsCount, areAllItemsValid } from '../utils/validation';
+import { validateItems, getInvalidItemsCount, areAllItemsValid, allItemsHaveSameType, getCommonTypeId } from '../utils/validation';
 import { ActionSelector } from './ActionSelector';
 import { ActionButton } from './ActionButton';
 import { ItemList } from './ItemList';
 import { ProgressBar } from './ProgressBar';
 import { ContributorModal } from './ContributorModal';
 import { CloneModal } from './CloneModal';
+import { TaxonomyModal } from './TaxonomyModal';
 import styles from './ItemListing.module.css';
 
 type ItemListingProps = {
@@ -54,6 +63,12 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
   const [isPopupSizeExpanded, setIsPopupSizeExpanded] = createSignal(false);
   const [validations, setValidations] = createSignal<ReadonlyMap<string, ItemValidation>>(new Map());
   const [workflowConfig, setWorkflowConfig] = createSignal<WorkflowConfig | null>(null);
+  const [contentType, setContentType] = createSignal<ContentTypeInfo | null>(null);
+  const [loadingContentType, setLoadingContentType] = createSignal(false);
+  const [taxonomyGroup, setTaxonomyGroup] = createSignal<TaxonomyGroupInfo | null>(null);
+  const [loadingTaxonomyGroup, setLoadingTaxonomyGroup] = createSignal(false);
+  const [showTaxonomyModal, setShowTaxonomyModal] = createSignal(false);
+  const [taxonomyProgress, setTaxonomyProgress] = createSignal<AssignTaxonomyProgress | null>(null);
 
   const apiKey = import.meta.env.VITE_KONTENT_MANAGEMENT_API_KEY;
   const subscriptionId = import.meta.env.VITE_KONTENT_SUBSCRIPTION_ID;
@@ -136,6 +151,32 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
     setValidations(newValidations);
   });
 
+  // Fetch content type when items change and assignTaxonomy is selected
+  createEffect(() => {
+    const currentItems = items();
+    const action = selectedAction();
+
+    if (action !== 'assignTaxonomy' || currentItems.length === 0) {
+      setContentType(null);
+      return;
+    }
+
+    const typeId = getCommonTypeId(currentItems);
+    if (!typeId) {
+      setContentType(null);
+      return;
+    }
+
+    setLoadingContentType(true);
+    fetchContentType(props.context.environmentId, apiKey, typeId)
+      .then(setContentType)
+      .catch((error) => {
+        console.error('Failed to fetch content type:', error);
+        setContentType(null);
+      })
+      .finally(() => setLoadingContentType(false));
+  });
+
 
   const handleAssignContributors = async (contributorIds: ReadonlyArray<string>) => {
     const currentItems = items();
@@ -210,11 +251,98 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
     }
   };
 
+  const handleTaxonomyElementSelect = (elementId: string) => {
+    const currentContentType = contentType();
+    if (!currentContentType) {
+      return;
+    }
+
+    const element = currentContentType.taxonomyElements.find((e) => e.id === elementId);
+    if (!element) {
+      return;
+    }
+
+    setLoadingTaxonomyGroup(true);
+    setTaxonomyGroup(null);
+
+    fetchTaxonomyGroup(props.context.environmentId, apiKey, element.taxonomyGroupId)
+      .then(setTaxonomyGroup)
+      .catch((error) => {
+        console.error('Failed to fetch taxonomy group:', error);
+        setTaxonomyGroup(null);
+      })
+      .finally(() => setLoadingTaxonomyGroup(false));
+  };
+
+  const handleAssignTaxonomy = async (termIds: ReadonlyArray<string>, shouldOverride: boolean) => {
+    const currentItems = items();
+    const currentContentType = contentType();
+
+    if (currentItems.length === 0 || processing() || !currentContentType) {
+      return;
+    }
+
+    // Get the element codename
+    const taxonomyElements = currentContentType.taxonomyElements;
+    const elementCodename =
+      taxonomyElements.length === 1
+        ? taxonomyElements[0].codename
+        : taxonomyGroup()
+        ? taxonomyElements.find((e) => e.taxonomyGroupId === taxonomyGroup()!.id)?.codename
+        : null;
+
+    if (!elementCodename) {
+      console.error('Could not determine element codename');
+      return;
+    }
+
+    setShowTaxonomyModal(false);
+    setProcessing(true);
+    setTaxonomyProgress({
+      current: 0,
+      total: currentItems.length,
+      results: [],
+    });
+
+    try {
+      await assignTaxonomyToItems(
+        props.context.environmentId,
+        apiKey,
+        props.context.languageId,
+        currentItems,
+        elementCodename,
+        termIds,
+        shouldOverride,
+        (current: number, total: number, result: AssignTaxonomyResult) => {
+          setTaxonomyProgress((prev) => ({
+            current,
+            total,
+            results: prev ? [...prev.results, result] : [result],
+          }));
+        }
+      );
+    } catch (error) {
+      console.error('Assigning taxonomy failed:', error);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
   const handleActionButtonClick = () => {
     if (selectedAction() === 'assignContributors') {
       setShowContributorModal(true);
     } else if (selectedAction() === 'clone') {
       setShowCloneModal(true);
+    } else if (selectedAction() === 'assignTaxonomy') {
+      // Load taxonomy group for the first (or only) element
+      const currentContentType = contentType();
+      if (currentContentType && currentContentType.taxonomyElements.length > 0) {
+        if (currentContentType.taxonomyElements.length === 1) {
+          // Auto-load the taxonomy group for the single element
+          handleTaxonomyElementSelect(currentContentType.taxonomyElements[0].id);
+        }
+        setShowTaxonomyModal(true);
+      }
     }
   };
 
@@ -228,8 +356,10 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
 
     if (selectedAction() === 'assignContributors') {
       return `Assign Contributors to ${itemCount} ${itemText}`;
-    } else {
+    } else if (selectedAction() === 'clone') {
       return `Clone ${itemCount} ${itemText}`;
+    } else {
+      return `Assign Taxonomy to ${itemCount} ${itemText}`;
     }
   };
 
@@ -251,17 +381,61 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
   const currentProgress = () => {
     if (selectedAction() === 'assignContributors') {
       return contributorProgress();
-    } else {
+    } else if (selectedAction() === 'clone') {
       return cloneProgress();
+    } else {
+      return taxonomyProgress();
     }
   };
 
   const handleDismissProgress = () => {
     if (selectedAction() === 'assignContributors') {
       setContributorProgress(null);
-    } else {
+    } else if (selectedAction() === 'clone') {
       setCloneProgress(null);
+    } else {
+      setTaxonomyProgress(null);
     }
+  };
+
+  const hasTaxonomyError = () => {
+    const action = selectedAction();
+    if (action !== 'assignTaxonomy') {
+      return false;
+    }
+
+    const currentItems = items();
+    if (currentItems.length === 0) {
+      return false;
+    }
+
+    // Check if all items have the same type
+    if (!allItemsHaveSameType(currentItems)) {
+      return true;
+    }
+
+    // Check if content type has taxonomy elements
+    const currentContentType = contentType();
+    if (currentContentType && currentContentType.taxonomyElements.length === 0) {
+      return true;
+    }
+
+    return false;
+  };
+
+  const getTaxonomyErrorMessage = () => {
+    const currentItems = items();
+
+    if (!allItemsHaveSameType(currentItems)) {
+      return 'Items must have the same content type to assign taxonomy';
+    }
+
+    const currentContentType = contentType();
+    if (currentContentType && currentContentType.taxonomyElements.length === 0) {
+      return 'The content type has no taxonomy elements';
+    }
+
+    return '';
   };
 
   const handleSetPopupSize = async () => {
@@ -316,7 +490,8 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
                 processing() ||
                 !allItemsValid() ||
                 (selectedAction() === 'assignContributors' && loadingUsers()) ||
-                (selectedAction() === 'clone' && (loadingCollections() || !hasAvailableCollections()))
+                (selectedAction() === 'clone' && (loadingCollections() || !hasAvailableCollections())) ||
+                (selectedAction() === 'assignTaxonomy' && (loadingContentType() || hasTaxonomyError()))
               }
               text={getActionButtonText()}
               invalidItemsCount={invalidItemsCount()}
@@ -326,6 +501,12 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
               <div class={styles.error}>
                 <p>All collections already contain at least one of the selected items.</p>
                 <p>Items cannot be cloned to collections they already belong to.</p>
+              </div>
+            </Show>
+
+            <Show when={selectedAction() === 'assignTaxonomy' && !loadingContentType() && hasTaxonomyError()}>
+              <div class={styles.error}>
+                <p>{getTaxonomyErrorMessage()}</p>
               </div>
             </Show>
 
@@ -350,6 +531,17 @@ export const ItemListing: Component<ItemListingProps> = (props) => {
               disabledCollectionIds={disabledCollectionIds()}
               onConfirm={handleClone}
               onCancel={() => setShowCloneModal(false)}
+            />
+          </Show>
+
+          <Show when={showTaxonomyModal()}>
+            <TaxonomyModal
+              taxonomyElements={contentType()?.taxonomyElements ?? []}
+              taxonomyTerms={taxonomyGroup()?.terms ?? null}
+              onElementSelect={handleTaxonomyElementSelect}
+              onConfirm={handleAssignTaxonomy}
+              onCancel={() => setShowTaxonomyModal(false)}
+              loading={loadingTaxonomyGroup()}
             />
           </Show>
         </Show>

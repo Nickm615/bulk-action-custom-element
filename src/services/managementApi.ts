@@ -1,5 +1,5 @@
-import { ManagementClient } from '@kontent-ai/management-sdk';
-import type { ItemInfo, UserInfo, AssignContributorsResult, WorkflowConfig, CollectionInfo, CloneResult } from '../utils/types';
+import { ManagementClient, TaxonomyModels } from '@kontent-ai/management-sdk';
+import type { ItemInfo, UserInfo, AssignContributorsResult, WorkflowConfig, CollectionInfo, CloneResult, ContentTypeInfo, TaxonomyElement, TaxonomyGroupInfo, TaxonomyTerm, AssignTaxonomyResult } from '../utils/types';
 
 /**
  * Creates a Management API client instance.
@@ -104,6 +104,7 @@ export const fetchItemDetails = async (
         contributorIds: variantResponse.data.contributors?.map((c) => c.id) ?? [],
         workflowStepId: variantResponse.data.workflow.stepIdentifier?.id ?? '',
         collectionId: itemResponse.data.collection.id ?? '',
+        typeId: itemResponse.data.type.id ?? '',
       };
     } catch (error) {
       console.error(`Failed to fetch item ${id}:`, error);
@@ -113,6 +114,7 @@ export const fetchItemDetails = async (
         contributorIds: [],
         workflowStepId: '',
         collectionId: '',
+        typeId: '',
       };
     }
   });
@@ -397,6 +399,218 @@ export const cloneItemsToCollection = async (
       targetCollectionId,
       copyAllVariants,
       languageIds
+    );
+    results.push(result);
+    onProgress(index + 1, total, result);
+  }
+
+  return results;
+};
+
+/**
+ * Fetches content type details including taxonomy elements.
+ *
+ * @param environmentId - The environment ID
+ * @param apiKey - The Management API key
+ * @param typeId - The content type ID
+ * @returns Promise with content type information including taxonomy elements
+ */
+export const fetchContentType = async (
+  environmentId: string,
+  apiKey: string,
+  typeId: string
+): Promise<ContentTypeInfo> => {
+  const client = createClient(environmentId, apiKey);
+
+  try {
+    const response = await client.viewContentType().byTypeId(typeId).toPromise();
+
+    // Filter elements to only taxonomy elements
+    const taxonomyElements: TaxonomyElement[] = response.data.elements
+      .filter((element) => element.type === 'taxonomy')
+      .map((element) => ({
+        id: element.id ?? '',
+        name: element.name ?? '',
+        codename: element.codename ?? '',
+        taxonomyGroupId: element.taxonomy_group.id ?? '',
+      }));
+
+    return {
+      id: response.data.id,
+      name: response.data.name,
+      codename: response.data.codename,
+      taxonomyElements,
+    };
+  } catch (error) {
+    console.error('Failed to fetch content type:', error);
+    throw new Error('Failed to fetch content type');
+  }
+};
+
+/**
+ * Recursively maps taxonomy terms from the API response to our TaxonomyTerm type.
+ */
+const mapTaxonomyTerms = (terms: ReadonlyArray<TaxonomyModels.Taxonomy>): ReadonlyArray<TaxonomyTerm> => {
+  return terms.map((term) => ({
+    id: term.id,
+    name: term.name,
+    codename: term.codename,
+    terms: term.terms ? mapTaxonomyTerms(term.terms) : [],
+  }));
+};
+
+/**
+ * Fetches taxonomy group details including all terms with their hierarchy.
+ *
+ * @param environmentId - The environment ID
+ * @param apiKey - The Management API key
+ * @param taxonomyGroupId - The taxonomy group ID
+ * @returns Promise with taxonomy group information including hierarchical terms
+ */
+export const fetchTaxonomyGroup = async (
+  environmentId: string,
+  apiKey: string,
+  taxonomyGroupId: string
+): Promise<TaxonomyGroupInfo> => {
+  const client = createClient(environmentId, apiKey);
+
+  try {
+    // Use the listTaxonomies method and filter for the specific taxonomy
+    const response = await client.listTaxonomies().toPromise();
+    const taxonomy = response.data.items.find((t) => t.id === taxonomyGroupId);
+
+    if (!taxonomy) {
+      throw new Error(`Taxonomy with ID ${taxonomyGroupId} not found`);
+    }
+
+    return {
+      id: taxonomy.id,
+      name: taxonomy.name,
+      codename: taxonomy.codename,
+      terms: mapTaxonomyTerms(taxonomy.terms),
+    };
+  } catch (error) {
+    console.error('Failed to fetch taxonomy group:', error);
+    throw new Error('Failed to fetch taxonomy group');
+  }
+};
+
+/**
+ * Assigns taxonomy terms to a single content item.
+ *
+ * @param client - Management API client
+ * @param itemId - The item ID
+ * @param itemName - The item name (for result tracking)
+ * @param languageId - The language ID
+ * @param elementCodename - The codename of the taxonomy element to update
+ * @param termIds - Array of term IDs to assign
+ * @param shouldOverride - Whether to override existing values (true) or append (false)
+ * @returns Promise with assignment result
+ */
+const assignTaxonomySingleItem = async (
+  client: ReturnType<typeof createClient>,
+  itemId: string,
+  itemName: string,
+  languageId: string,
+  elementCodename: string,
+  termIds: ReadonlyArray<string>,
+  shouldOverride: boolean
+): Promise<AssignTaxonomyResult> => {
+  try {
+    // If we're appending, we need to fetch the current values first
+    let finalTermIds = termIds;
+
+    if (!shouldOverride) {
+      const currentVariant = await client
+        .viewLanguageVariant()
+        .byItemId(itemId)
+        .byLanguageId(languageId)
+        .toPromise();
+
+      // Find the taxonomy element in the current variant
+      const taxonomyElement = currentVariant.data.elements.find(
+        (el) => el.element.codename === elementCodename
+      );
+
+      if (taxonomyElement && taxonomyElement.value && Array.isArray(taxonomyElement.value)) {
+        const existingTermIds = taxonomyElement.value.map((term) => term.id).filter((id): id is string => id !== undefined);
+        // Merge existing and new term IDs, removing duplicates
+        const mergedTermIds = [...new Set([...existingTermIds, ...termIds])];
+        finalTermIds = mergedTermIds;
+      }
+    }
+
+    await client
+      .upsertLanguageVariant()
+      .byItemId(itemId)
+      .byLanguageId(languageId)
+      .withData((builder) => {
+        return {
+          elements: [
+            {
+              element: {
+                codename: elementCodename,
+              },
+              value: finalTermIds.map((id) => ({ id })),
+            },
+          ],
+        };
+      })
+      .toPromise();
+
+    return {
+      itemId,
+      itemName,
+      success: true,
+    };
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return {
+      itemId,
+      itemName,
+      success: false,
+      error: errorMessage,
+    };
+  }
+};
+
+/**
+ * Assigns taxonomy terms to multiple items with progress tracking.
+ *
+ * @param environmentId - The environment ID
+ * @param apiKey - The Management API key
+ * @param languageId - The language ID
+ * @param items - Array of items to assign taxonomy to
+ * @param elementCodename - The codename of the taxonomy element to update
+ * @param termIds - Array of term IDs to assign
+ * @param shouldOverride - Whether to override existing values (true) or append (false)
+ * @param onProgress - Callback function called after each item is processed
+ * @returns Promise with array of assignment results
+ */
+export const assignTaxonomyToItems = async (
+  environmentId: string,
+  apiKey: string,
+  languageId: string,
+  items: ReadonlyArray<ItemInfo>,
+  elementCodename: string,
+  termIds: ReadonlyArray<string>,
+  shouldOverride: boolean,
+  onProgress: (current: number, total: number, result: AssignTaxonomyResult) => void
+): Promise<ReadonlyArray<AssignTaxonomyResult>> => {
+  const client = createClient(environmentId, apiKey);
+
+  const results: AssignTaxonomyResult[] = [];
+  const total = items.length;
+
+  for (const [index, item] of items.entries()) {
+    const result = await assignTaxonomySingleItem(
+      client,
+      item.id,
+      item.name,
+      languageId,
+      elementCodename,
+      termIds,
+      shouldOverride
     );
     results.push(result);
     onProgress(index + 1, total, result);

@@ -42,12 +42,40 @@ const assignContributorsRules: ReadonlyArray<ValidationRule> = [
 const cloneRules: ReadonlyArray<ValidationRule> = [];
 
 /**
+ * Validation rules for the 'assignTaxonomy' action
+ * Items must have the same content type and cannot be published or archived
+ */
+const assignTaxonomyRules: ReadonlyArray<ValidationRule> = [
+  (item: ItemInfo, workflowConfig: WorkflowConfig) => {
+    const isPublished = item.workflowStepId === workflowConfig.publishedStepId;
+    const isArchived = item.workflowStepId === workflowConfig.archivedStepId;
+
+    if (isPublished) {
+      return {
+        isValid: false,
+        errorMessage: 'Cannot assign taxonomy to published items',
+      };
+    }
+
+    if (isArchived) {
+      return {
+        isValid: false,
+        errorMessage: 'Cannot assign taxonomy to archived items',
+      };
+    }
+
+    return { isValid: true };
+  },
+];
+
+/**
  * Configurable validation rules per action type
  * Add new actions here with their validation rules
  */
 const actionValidationRules: Record<ActionType, ReadonlyArray<ValidationRule>> = {
   assignContributors: assignContributorsRules,
   clone: cloneRules,
+  assignTaxonomy: assignTaxonomyRules,
 };
 
 /**
@@ -109,4 +137,35 @@ export const areAllItemsValid = (
   validations: ReadonlyMap<string, ItemValidation>
 ): boolean => {
   return getInvalidItemsCount(validations) === 0;
+};
+
+/**
+ * Checks if all items have the same content type
+ */
+export const allItemsHaveSameType = (
+  items: ReadonlyArray<ItemInfo>
+): boolean => {
+  if (items.length === 0) {
+    return true;
+  }
+
+  const firstTypeId = items[0].typeId;
+  return items.every((item) => item.typeId === firstTypeId);
+};
+
+/**
+ * Gets the common type ID from items (returns null if items have different types)
+ */
+export const getCommonTypeId = (
+  items: ReadonlyArray<ItemInfo>
+): string | null => {
+  if (items.length === 0) {
+    return null;
+  }
+
+  if (!allItemsHaveSameType(items)) {
+    return null;
+  }
+
+  return items[0].typeId;
 };
