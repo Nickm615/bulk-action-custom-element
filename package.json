@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kontent-ai/custom-app-sdk": "link:../../../../Library/pnpm/global/5/node_modules/@kontent-ai/custom-app-sdk",
+    "@kontent-ai/custom-app-sdk": "^2.0.0",
     "@kontent-ai/management-sdk": "^7.11.0",
     "solid-js": "^1.9.3"
   },
