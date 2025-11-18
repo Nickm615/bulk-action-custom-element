@@ -8,6 +8,7 @@ A custom app for Kontent.ai that enables bulk operations on content items from t
 - View list of selected items with their names
 - **Assign Contributors**: Bulk assign contributors to multiple items
 - **Clone Items**: Clone items to different collections
+- **Assign Taxonomy**: Bulk assign taxonomy terms to multiple items (with override or append options)
 - Real-time progress tracking
 - Error handling with detailed error messages
 - Continue processing on error (collect all failures)
@@ -56,17 +57,10 @@ A custom app for Kontent.ai that enables bulk operations on content items from t
 5. Choose an action from the dropdown:
    - **Assign Contributors**: Select contributors to assign to all selected items
    - **Clone Items**: Clone items to a target collection (with optional full variant copying)
+   - **Assign Taxonomy**: Select a taxonomy element and terms to assign to all selected items (with option to override or append to existing values)
 6. Click the action button to start the bulk operation
 7. Monitor the progress bar to see the operation status
 8. Review any errors that occurred during processing
-
-## Functional Programming
-
-This project follows functional programming principles:
-- Immutable data structures
-- Pure functions for business logic
-- No mutations or imperative loops
-- Use of `map`, `filter`, and `reduce` instead of `for`/`while` loops
 
 ## Technology Stack
 
