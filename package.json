@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kontent-ai/custom-app-sdk": "^2.0.0",
+    "@kontent-ai/custom-app-sdk": "^2.1.0",
     "@kontent-ai/management-sdk": "^7.11.0",
     "solid-js": "^1.9.3"
   },

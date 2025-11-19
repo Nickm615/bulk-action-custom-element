@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@kontent-ai/custom-app-sdk':
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.1.0
+        version: 2.1.0
       '@kontent-ai/management-sdk':
         specifier: ^7.11.0
         version: 7.11.0
@@ -299,8 +299,8 @@ packages:
     resolution: {integrity: sha512-L6STFPIAxQBmS0YOVmeqXXxchIqSEJo7f8cQqO8ptw600ZDnuU3YttS4O2ldxu8k7QBN6u0Dp6vlYeHtXSOWZA==}
     engines: {node: '>= 20'}
 
-  '@kontent-ai/custom-app-sdk@2.0.0':
-    resolution: {integrity: sha512-Xv/g7Rj9pxs4X/qlmgUdUHa5rYMwaCm2MTzg0+Dlq0F5G5bVTwz1fd/lJDwxbefKkhhq61Wx6cyKN4SzaVpxtw==}
+  '@kontent-ai/custom-app-sdk@2.1.0':
+    resolution: {integrity: sha512-TWTsa/5JEfe7x+JAzyd76vMVYMEAMuB/rmXTJZKAKWie4rwFa3+ds/nT5YqArEfM6lRU0GoayOadfIR2pChpjg==}
 
   '@kontent-ai/management-sdk@7.11.0':
     resolution: {integrity: sha512-PRqyHvLSvTbVnh9oQwmFxBRzqO1mCDTDAvpOMnRRLeOJLk9lExQGEdMkDEuG5d3YEOw8jrTRxTXRhA9XATy6Qw==}
@@ -1340,7 +1340,7 @@ snapshots:
     transitivePeerDependencies:
       - debug
 
-  '@kontent-ai/custom-app-sdk@2.0.0':
+  '@kontent-ai/custom-app-sdk@2.1.0':
     dependencies:
       zod: 4.1.12
 

@@ -1,8 +1,7 @@
 import { ManagementClient, TaxonomyModels } from '@kontent-ai/management-sdk';
 import type { ItemInfo, UserInfo, AssignContributorsResult, WorkflowConfig, CollectionInfo, CloneResult, ContentTypeInfo, TaxonomyElement, TaxonomyGroupInfo, TaxonomyTerm, AssignTaxonomyResult } from '../utils/types';
 
-// Get API base URL from environment variable or use default dev endpoint
-const API_BASE_URL = import.meta.env.VITE_KONTENT_API_BASE_URL || 'https://manage.devkontentmasters.com/v2';
+const API_BASE_URL = import.meta.env.VITE_KONTENT_API_BASE_URL;
 
 /**
  * Creates a Management API client instance.
